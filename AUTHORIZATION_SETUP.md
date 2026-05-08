@@ -1,20 +1,18 @@
-# Sistema de Autorização — Laravel Permission
+# Authorization Setup — Laravel Permission
 
-> Última atualização: 31/03/2026
+This project implements authorization with `spatie/laravel-permission v6.21.0` integrated with the single-database multitenancy system.
 
-Este projeto implementa autorização com `spatie/laravel-permission v6.21.0` integrado ao sistema de multitenancy single-database.
+## Configuration
 
-## Configuração
-
-### Pacote
+### Package
 - `spatie/laravel-permission v6.21.0`
 - Config: `config/permission.php`
-- Tabelas: `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions`
+- Tables: `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions`
 
-### Model User
-- Trait `HasRoles` no modelo `App\Models\User`
-- Trait `BelongsToTenant` para isolamento por tenant
-- Integração completa roles + permissions + multitenancy
+### User Model
+- Trait `HasRoles` on `App\Models\User`
+- Trait `BelongsToTenant` for tenant isolation
+- Full roles + permissions + multitenancy integration
 
 ### Middleware (bootstrap/app.php)
 ```php
@@ -30,42 +28,41 @@ Gate::before(function ($user, $ability) {
     return $user->hasRole('super-admin') ? true : null;
 });
 ```
-O `super-admin` bypassa TODAS as verificações de permissão automaticamente.
+`super-admin` bypasses ALL permission checks automatically.
 
 ---
 
-## Roles (5)
+## Roles
 
-| Role | Descrição | Permissions |
-|------|-----------|-------------|
-| `super-admin` | Dono do SaaS (Preâmbulo) | TODAS (via Gate::before bypass) |
-| `admin` | Administrador do tenant cliente | Todas exceto `manage-tenants` |
-| `supervisor` | Supervisor de operações | view-contracts, edit-contracts, create-contracts, view-reports |
-| `operador` | Operador de contact center | view-contracts, edit-contracts, create-contracts |
-| `viewer` | Apenas visualização | view-contracts |
+| Role | Description | Notes |
+|------|-------------|-------|
+| `super-admin` | SaaS owner | ALL permissions (via Gate::before bypass) |
+| `admin` | Tenant administrator | All except `manage-tenants` |
+| `member` | Regular member | Define as needed |
+| `viewer` | Read-only access | Define as needed |
 
-### Diferença super-admin vs admin
-- **super-admin**: Equipe interna da Preâmbulo. Vê seção "SaaS" no sidebar (Painel SaaS + Tenants). Pode gerenciar todos os tenants.
-- **admin**: Administrador de uma empresa cliente. Vê seção "Administração" (Usuários). NÃO vê nem acessa gestão de tenants (`/admin/*` retorna 403).
+### super-admin vs admin
+- **super-admin**: Platform owner. Can see the SaaS Admin section (Dashboard + Tenants). Can manage all tenants.
+- **admin**: A tenant's own administrator. Can see the Administration section (Users). Cannot access `/admin/*` (returns 403).
 
-## Permissions (8)
+> Customize roles in `database/seeders/RolesAndPermissionsSeeder.php`
 
-| Permission | Descrição | Roles que possuem |
-|------------|-----------|-------------------|
-| `view-contracts` | Visualizar contratos | super-admin, admin, supervisor, operador, viewer |
-| `edit-contracts` | Editar contratos | super-admin, admin, supervisor, operador |
-| `create-contracts` | Criar contratos | super-admin, admin, supervisor, operador |
-| `delete-contracts` | Excluir contratos | super-admin, admin |
-| `view-admin` | Acessar área administrativa | super-admin, admin |
-| `manage-users` | Gerenciar usuários | super-admin, admin |
-| `view-reports` | Visualizar relatórios | super-admin, admin, supervisor |
-| `manage-tenants` | Gerenciar tenants (SaaS) | super-admin |
+## Permissions
+
+Define your permissions in `RolesAndPermissionsSeeder`. Built-in permissions required by this base:
+
+| Permission | Description |
+|------------|-------------|
+| `manage-users` | Manage workspace users |
+| `manage-tenants` | Manage tenants (SaaS Admin — super-admin only) |
+
+> Add domain-specific permissions as your application grows.
 
 ---
 
-## Proteção de Rotas
+## Route Protection
 
-### Rotas Admin SaaS (super-admin only)
+### SaaS Admin routes (super-admin only)
 ```php
 Route::prefix('admin')->name('admin.')->middleware('permission:manage-tenants')->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, '__invoke'])->name('dashboard');
@@ -73,12 +70,10 @@ Route::prefix('admin')->name('admin.')->middleware('permission:manage-tenants')-
 });
 ```
 
-### Rotas por Módulo
+### Module-gated routes
 ```php
-Route::middleware('module:financeiro')->group(function () { /* rotas financeiro */ });
-Route::middleware('module:layouts')->group(function () { /* rotas layouts */ });
-Route::middleware('module:distribuicao')->group(function () { /* rotas distribuição */ });
-Route::middleware('module:relatorios')->group(function () { /* rotas relatórios */ });
+Route::middleware('module:analytics')->group(function () { /* analytics routes */ });
+Route::middleware('module:advanced_features')->group(function () { /* advanced routes */ });
 ```
 
 ---
@@ -91,66 +86,59 @@ const hasPermission = (perm) => user.value?.permissions?.includes(perm);
 const hasModule = (mod) => tenant.value?.modules?.[mod] === true;
 ```
 
-| Seção | Condição | Itens |
-|-------|----------|-------|
-| Operação | sempre | Dashboard, Contratos, Clientes, Carteiras |
-| Layouts | `hasModule('layouts')` | Mapeamentos, Importações |
-| Filas | `hasModule('distribuicao')` | Filas |
-| Atendimento | `hasModule('distribuicao')` | Painel Operador |
-| Relatórios | `hasModule('relatorios')` | Relatórios |
-| Administração | `hasRole('admin') \|\| hasRole('super-admin')` | Usuários |
-| SaaS | `hasPermission('manage-tenants')` | Painel SaaS, Tenants |
+| Section | Condition | Items |
+|---------|-----------|-------|
+| Main | always | Dashboard |
+| Administration | `hasRole('admin') \|\| hasRole('super-admin')` | Users |
+| SaaS | `hasPermission('manage-tenants')` | SaaS Dashboard, Tenants |
 
 ---
 
 ## Seeder (RolesAndPermissionsSeeder)
 
-Idempotente — pode rodar múltiplas vezes sem duplicar dados.
+Idempotent — safe to run multiple times.
 
 ```bash
 ./vendor/bin/sail artisan db:seed --class=RolesAndPermissionsSeeder
 ```
 
-## Credenciais de Desenvolvimento
+## Development Credentials
 
-| Usuário | Email | Role | Tenant |
-|---------|-------|------|--------|
-| Admin Preâmbulo | `admin@preambulo.com.br` | super-admin | Preâmbulo Cobranças |
-| Operador Preâmbulo | `operador@preambulo.com.br` | operador | Preâmbulo Cobranças |
-| Supervisor Preâmbulo | `supervisor@preambulo.com.br` | supervisor | Preâmbulo Cobranças |
-| Admin ABC | `admin@empresa-abc.com.br` | admin | Empresa ABC Cobranças |
-| Operador ABC | `operador@empresa-abc.com.br` | operador | Empresa ABC Cobranças |
+| User | Email | Role | Tenant |
+|------|-------|------|--------|
+| Super Admin | `admin@demo.com` | super-admin | Demo Company |
+| Demo User | `user@demo.com` | — | Demo Company |
 
-Senha de todos: `password`
+Password for all: `password`
 
-## Comandos Úteis
+## Useful Commands
 
 ```bash
-# Setup completo (primeira vez ou reset)
+# Full setup (first run or reset)
 ./vendor/bin/sail artisan migrate:fresh --seed
 
-# Apenas re-seeder roles/permissions
+# Re-seed roles/permissions only
 ./vendor/bin/sail artisan db:seed --class=RolesAndPermissionsSeeder
 
-# Limpar cache de permissions
+# Clear permissions cache
 ./vendor/bin/sail artisan permission:cache-reset
 
-# Verificar via Tinker
+# Inspect via Tinker
 ./vendor/bin/sail artisan tinker
 >>> \Spatie\Permission\Models\Role::with('permissions')->get()
 >>> \App\Models\User::find(1)->getRoleNames()
 ```
 
-## Integração com Multitenancy
+## Multitenancy Integration
 
-- Roles e Permissions são **globais** (não isoladas por tenant)
-- Atribuições de role ao usuário são globais (um user tem a mesma role em qualquer contexto)
-- Cada user pertence a um tenant via `tenant_id`
-- `TenantScope` isola dados de negócio; roles/permissions não precisam de isolamento
+- Roles and Permissions are **global** (not tenant-scoped)
+- Role assignments are global — a user has the same role in any tenant context
+- Each user belongs to a tenant via `tenant_id`
+- `TenantScope` isolates business data; roles/permissions do not need isolation
 
-## Testes
+## Tests
 
-Testes relevantes em `tests/Feature/TenantTest.php`:
-- `test_regular_admin_cannot_access_tenant_management` — verifica que admin de tenant recebe 403
-- `test_admin_dashboard_displays_for_super_admin` — verifica acesso do super-admin ao painel SaaS
-- `test_regular_admin_cannot_access_admin_dashboard` — verifica bloqueio do admin de tenant
+Relevant tests in `tests/Feature/TenantTest.php`:
+- `test_regular_admin_cannot_access_tenant_management` — verifies that a tenant admin gets 403
+- `test_admin_dashboard_displays_for_super_admin` — verifies super-admin access to the SaaS panel
+- `test_regular_admin_cannot_access_admin_dashboard` — verifies tenant admin is blocked

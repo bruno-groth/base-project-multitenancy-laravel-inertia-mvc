@@ -1,6 +1,6 @@
 {
-  "system_name": "Cobrança",
-  "description": "Sistema de gestão e automação de cobranças",
+  "system_name": "Sapientia",
+  "description": "Multi-tenant SaaS knowledge management platform",
   "palette": {
     "primary": "#2D7DF6",
     "secondary": "#1E293B",

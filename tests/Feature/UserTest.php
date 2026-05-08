@@ -49,43 +49,43 @@ class UserTest extends TestCase
     public function test_users_can_be_created(): void
     {
         $response = $this->actingAs($this->admin)->post('/users', [
-            'name' => 'Novo Operador',
+            'name' => 'New Member',
             'email' => 'novo@test.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-            'role' => 'operador',
+            'role' => 'member',
         ]);
 
         $response->assertRedirect('/users');
         $this->assertDatabaseHas('users', [
-            'name' => 'Novo Operador',
+            'name' => 'New Member',
             'email' => 'novo@test.com',
             'tenant_id' => $this->tenant->id,
         ]);
 
         $newUser = User::where('email', 'novo@test.com')->first();
-        $this->assertTrue($newUser->hasRole('operador'));
+        $this->assertTrue($newUser->hasRole('member'));
     }
 
     public function test_users_can_be_updated(): void
     {
         $user = User::factory()->create(['tenant_id' => $this->tenant->id]);
-        $user->assignRole('operador');
+        $user->assignRole('member');
 
         $response = $this->actingAs($this->admin)->put("/users/{$user->id}", [
-            'name' => 'Nome Atualizado',
+            'name' => 'Updated Name',
             'email' => $user->email,
-            'role' => 'supervisor',
+            'role' => 'admin',
         ]);
 
         $response->assertRedirect('/users');
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
-            'name' => 'Nome Atualizado',
+            'name' => 'Updated Name',
         ]);
 
         $user->refresh();
-        $this->assertTrue($user->hasRole('supervisor'));
+        $this->assertTrue($user->hasRole('admin'));
     }
 
     public function test_user_password_can_be_changed(): void

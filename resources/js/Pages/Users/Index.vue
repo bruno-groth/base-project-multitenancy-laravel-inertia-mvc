@@ -9,16 +9,14 @@ const props = defineProps({
 });
 
 const roleLabels = {
-    admin: 'Administrador',
-    supervisor: 'Supervisor',
-    operador: 'Operador',
-    viewer: 'Visualizador',
+    admin: 'Administrator',
+    member: 'Member',
+    viewer: 'Viewer',
 };
 
 const roleColors = {
     admin: 'bg-purple-100 text-purple-700',
-    supervisor: 'bg-blue-100 text-blue-700',
-    operador: 'bg-green-100 text-green-700',
+    member: 'bg-green-100 text-green-700',
     viewer: 'bg-gray-100 text-gray-600',
 };
 
