@@ -43,7 +43,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('contracts', function (Blueprint $table) {
+        Schema::create('articles', function (Blueprint $table) {
             $table->id();
             
             // 👇 Campo obrigatório para multitenancy
@@ -64,7 +64,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('contracts');
+        Schema::dropIfExists('articles');
     }
 };
 ```
@@ -73,7 +73,7 @@ return new class extends Migration
 
 ```php
 // ✅ Queries automáticas com tenant_id
-$contracts = Contract::all(); // Retorna apenas contratos do tenant atual
+$articles = Article::all(); // Returns only records for the current tenant
 
 $contract = Contract::create([
     'title' => 'Novo Contrato',
@@ -82,7 +82,7 @@ $contract = Contract::create([
 ]);
 
 // ✅ Relationships funcionam normalmente
-$user->contracts; // Apenas contratos do mesmo tenant
+$user->articles; // Returns only records from the same tenant
 ```
 
 ## 🔧 Casos de Uso Especiais
@@ -91,7 +91,7 @@ $user->contracts; // Apenas contratos do mesmo tenant
 
 ```php
 // Buscar em todos os tenants (admin only!)
-$allContracts = Contract::withoutTenant()->get();
+$allArticles = Article::withoutTenant()->get();
 
 // Buscar em tenant específico
 $specificContracts = Contract::forTenant(2)->get();
@@ -107,7 +107,7 @@ $tenant = Tenant::find(1);
 $tenant->makeCurrent();
 
 // Agora todas as queries usarão este tenant
-$contracts = Contract::all();
+$articles = Article::all();
 ```
 
 ### APIs com Múltiplos Tenants
@@ -118,7 +118,7 @@ $contracts = Contract::all();
 
 // Via Rota
 Route::prefix('tenants/{tenant}')->group(function () {
-    Route::get('/contracts', [ContractController::class, 'index']);
+    Route::get('/articles', [ArticleController::class, 'index']);
 });
 
 // Via Subdomain
@@ -144,16 +144,16 @@ Execute o comando de teste:
 
 ```php
 // ❌ Aceitar tenant_id do cliente
-$contract = Contract::create([
+$article = Article::create([
     'tenant_id' => $request->tenant_id, // INSEGURO!
     'title' => $request->title,
 ]);
 
 // ❌ Queries sem filtro em produção
-Contract::withoutTenant()->get(); // Vaza dados!
+Article::withoutTenant()->get(); // Vaza dados!
 
 // ❌ Esquecer de adicionar o Trait
-class Contract extends Model
+class Article extends Model
 {
     // Sem o BelongsToTenant - dados não isolados!
 }
@@ -163,13 +163,13 @@ class Contract extends Model
 
 ```php
 // ✓ Deixe o sistema definir tenant_id
-$contract = Contract::create([
+$article = Article::create([
     'title' => $request->title,
     // tenant_id adicionado automaticamente
 ]);
 
 // ✓ Use o Trait em todos os models com tenant
-class Contract extends Model
+class Article extends Model
 {
     use BelongsToTenant;
 }
@@ -185,9 +185,9 @@ $table->index('tenant_id');
 
 ## 🎯 Próximos Passos
 
-1. Criar models de negócio (Contract, Invoice, etc)
-2. Aplicar o trait `BelongsToTenant`
-3. Adicionar `tenant_id` nas migrations
-4. Testar isolamento
+1. Create business models (Article, Invoice, etc)
+2. Apply the `BelongsToTenant` trait
+3. Add `tenant_id` to migrations
+4. Test isolation
 
 **Status:** 🟢 **PRONTO PARA USO EM PRODUÇÃO**

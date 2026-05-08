@@ -33,9 +33,9 @@ class TestAuthorizationSystem extends Command
 
         // Create test tenant if not exists
         $tenant = Tenant::firstOrCreate([
-            'slug' => 'test-empresa'
+            'slug' => 'test-tenant'
         ], [
-            'name' => 'Test Empresa',
+            'name' => 'Test Tenant',
             'domain' => 'test.localhost',
         ]);
 
@@ -49,16 +49,16 @@ class TestAuthorizationSystem extends Command
                 'email' => 'admin@test.com',
                 'role' => 'admin'
             ],
-            'supervisor' => [
-                'name' => 'Supervisor User', 
-                'email' => 'supervisor@test.com',
-                'role' => 'supervisor'
+            'member' => [
+                'name' => 'Member User',
+                'email' => 'member@test.com',
+                'role' => 'member'
             ],
-            'operador' => [
-                'name' => 'Operador User',
-                'email' => 'operador@test.com', 
-                'role' => 'operador'
-            ]
+            'viewer' => [
+                'name' => 'Viewer User',
+                'email' => 'viewer@test.com',
+                'role' => 'viewer'
+            ],
         ];
 
         foreach ($testUsers as $key => $userData) {
@@ -80,10 +80,10 @@ class TestAuthorizationSystem extends Command
         foreach ($testUsers as $key => $userData) {
             $user = User::where('email', $userData['email'])->first();
             $this->info("\n--- Testing user: {$user->name} ---");
-            
-            // Test specific permissions
-            $permissions = ['view-contracts', 'edit-contracts', 'view-admin'];
-            
+
+            // Test permissions defined in RolesAndPermissionsSeeder
+            $permissions = ['manage-users', 'manage-tenants'];
+
             foreach ($permissions as $permission) {
                 $hasPermission = $user->can($permission);
                 $status = $hasPermission ? '✅' : '❌';
@@ -99,7 +99,6 @@ class TestAuthorizationSystem extends Command
         $this->info('📊 System Summary:');
         $this->info('Total Roles: ' . Role::count());
         $this->info('Total Permissions: ' . Permission::count());
-        $this->info('Total Users with Roles: ' . User::role(['admin', 'supervisor', 'operador'])->count());
 
         $this->newLine();
         $this->info('✅ Authorization system test completed!');
